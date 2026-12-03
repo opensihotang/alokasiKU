@@ -4,12 +4,13 @@ import {
   Wallet, CheckCircle2, Clock, Plus, Pencil, Trash2, Download, Upload,
   RotateCcw, Search, Calendar, CreditCard, Sparkles, X, Check, AlertCircle,
   FileSpreadsheet, ChevronDown, ChevronUp, ArrowUp, ArrowDown, Receipt,
-  Cloud, CloudOff, Share2, RefreshCw, MoreVertical, Flame
+  Cloud, CloudOff, Share2, RefreshCw, MoreVertical, Flame, KeyRound
 } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from './supabaseClient';
 
 const STORAGE_PREFIX = 'alokasiku_household_v2_';
 const ROOM_STORAGE_KEY = 'alokasiku_room_id';
+const BRAND_LOGO_PATH = '/logo-alokasiku.jpg';
 
 const INITIAL_DATA = {
   version: '1.0',
@@ -116,6 +117,7 @@ export default function App() {
   const [roomId, setRoomId] = useState(getInitialRoomId);
   const [syncStatus, setSyncStatus] = useState(isSupabaseConfigured ? 'connecting' : 'local-only');
   const [appData, setAppData] = useState(() => loadLocalRoomData(getInitialRoomId()));
+  const [logoError, setLogoError] = useState(false);
 
   const isRemoteUpdate = useRef(false);
   const isInitialCloudLoaded = useRef(false);
@@ -123,7 +125,7 @@ export default function App() {
 
   const [activeTab, setActiveTab] = useState('dashboard');
   const [searchQuery, setSearchQuery] = useState('');
-  const [typeFilter, setTypeFilter] = useState('ALL'); // 'ALL' | 'planned' | 'unplanned'
+  const [typeFilter, setTypeFilter] = useState('ALL');
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [expandedRow, setExpandedRow] = useState(null);
   const [toast, setToast] = useState(null);
@@ -432,7 +434,7 @@ export default function App() {
     }
   };
 
-  // CRUD Pembayaran (Mendukung Pos Terencana & Biaya Tak Terduga)
+  // CRUD Pembayaran
   const handleSavePayment = ({
     mode,
     itemId,
@@ -730,7 +732,7 @@ export default function App() {
   const StatusBadge = ({ status }) => {
     const styles = {
       Lunas: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-      Sebagian: 'bg-pink-50 text-pink-700 border-pink-200',
+      Sebagian: 'bg-blue-50 text-[#10214B] border-blue-200',
       'Belum Lunas': 'bg-slate-100 text-slate-700 border-slate-200',
       'Di Luar Budget': 'bg-amber-100 text-amber-800 border-amber-300',
     };
@@ -752,7 +754,7 @@ export default function App() {
     }
     if (syncStatus === 'syncing' || syncStatus === 'connecting') {
       return (
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-pink-500/20 text-pink-200 border border-pink-400/30">
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-400/20 text-amber-200 border border-amber-300/30">
           <Cloud className="w-3.5 h-3.5 animate-pulse" /> Menyimpan...
         </span>
       );
@@ -777,182 +779,123 @@ export default function App() {
   );
 
   return (
-    <div className="app-shell min-h-screen bg-[#FFF8FA] text-[#1E1B24] font-sans pb-16">
+    <div
+      className="app-shell min-h-screen text-[#10214B] font-sans pb-16 bg-cover bg-top bg-fixed bg-no-repeat"
+      style={{
+        backgroundImage: `linear-gradient(rgba(250, 247, 240, 0.65), rgba(250, 247, 240, 0.72)), url('/logo-alokasiku.jpg')`,
+      }}
+    >
       {toast && (
-        <div className="fixed bottom-5 right-5 z-50 flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg bg-[#1E1B24] text-white text-sm border border-pink-500/30">
-          {toast.type === 'error' ? <AlertCircle className="w-4 h-4 text-rose-400" /> : <Check className="w-4 h-4 text-pink-400" />}
+        <div className="fixed bottom-5 right-5 z-50 flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg bg-[#10214B] text-white text-sm border border-[#D4AF37]/40">
+          {toast.type === 'error' ? <AlertCircle className="w-4 h-4 text-rose-400" /> : <Check className="w-4 h-4 text-[#D4AF37]" />}
           <span>{toast.message}</span>
         </div>
       )}
 
-      {/* Header */}
-      <header className="sticky top-0 z-30 bg-[#1E1B24] text-white shadow-md">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 sm:py-0 sm:min-h-16 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-3">
-          {/* Baris 1: Logo + Status Cloud (Desktop) + Tombol Utama (Mobile) */}
-          <div className="flex items-center justify-between gap-2 min-w-0">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-9 h-9 shrink-0 rounded-xl bg-gradient-to-br from-pink-400 to-rose-600 flex items-center justify-center shadow-inner">
-                <Sparkles className="w-5 h-5 text-white" />
-              </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <h1 className="text-base sm:text-lg font-bold tracking-tight leading-none">AlokasiKu</h1>
-                  <div className="hidden sm:block">
-                    <SyncBadge />
-                  </div>
-                </div>
-                <p className="text-[11px] text-pink-200/80 mt-0.5 hidden sm:block">Monitoring Progres Pembayaran Rumah Tangga</p>
-              </div>
+      {/* Header: 1 Baris Ringkas di Mobile, Lengkap di Desktop */}
+      <header className="sticky top-0 z-30 bg-[#10214B]/90 backdrop-blur-md text-white shadow-md border-b border-[#D4AF37]/30">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+          {/* Kiri: Logo Kartun + Judul + Badge Cloud (Desktop) */}
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 shrink-0 rounded-full bg-[#FAF7F0] ring-2 ring-[#D4AF37] overflow-hidden flex items-center justify-center shadow-md">
+              {!logoError ? (
+                <img
+                  src={BRAND_LOGO_PATH}
+                  alt="Logo AlokasiKu"
+                  onError={() => setLogoError(true)}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <Sparkles className="w-5 h-5 text-[#10214B]" />
+              )}
             </div>
-
-            {/* Tombol Catat Bayar khusus tampilan Mobile */}
-            <button
-              type="button"
-              onClick={() =>
-                setPayModal({
-                  open: true,
-                  itemId: enrichedItems.find((i) => !i.isUnplanned && i.remaining > 0)?.id || enrichedItems[0]?.id || '',
-                  editPayment: null,
-                  forceType: null,
-                })
-              }
-              className="sm:hidden shrink-0 inline-flex min-h-9 items-center justify-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold bg-gradient-to-r from-pink-500 to-rose-500 hover:from-pink-600 hover:to-rose-600 text-white shadow-sm transition"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Bayar</span>
-            </button>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h1 className="text-base sm:text-lg font-extrabold tracking-tight leading-none text-white">
+                  AlokasiKu
+                </h1>
+                <div className="hidden sm:block">
+                  <SyncBadge />
+                </div>
+              </div>
+              <p className="text-[11px] text-amber-200/85 mt-0.5 hidden sm:block">
+                Monitoring Progres Pembayaran Rumah Tangga
+              </p>
+            </div>
           </div>
 
-          {/* Baris 2 (Mobile) / Sebelah Kanan (Desktop) */}
-          <div className="w-full sm:w-auto flex items-center justify-between sm:justify-end gap-1.5 sm:gap-2">
-            <div className="flex items-center gap-1.5 flex-1 sm:flex-initial">
-              {isSupabaseConfigured && (
-                <button
-                  type="button"
-                  onClick={() => fetchFromSupabase(roomId, true)}
-                  title="Muat Ulang Data Terbaru dari Cloud"
-                  className="flex-1 sm:flex-initial inline-flex min-h-9 sm:min-h-10 items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white/10 hover:bg-white/20 text-pink-100 transition"
-                >
-                  <RefreshCw className={`w-3.5 h-3.5 text-pink-300 ${syncStatus === 'connecting' || syncStatus === 'syncing' ? 'animate-spin' : ''}`} />
-                  <span className="sm:hidden lg:inline">Refresh</span>
-                </button>
-              )}
+          {/* Kanan Mobile: Hanya Tombol + Bayar */}
+          <button
+            type="button"
+            onClick={() =>
+              setPayModal({
+                open: true,
+                itemId: enrichedItems.find((i) => !i.isUnplanned && i.remaining > 0)?.id || enrichedItems[0]?.id || '',
+                editPayment: null,
+                forceType: null,
+              })
+            }
+            className="sm:hidden shrink-0 inline-flex min-h-9 items-center justify-center gap-1 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-gradient-to-r from-[#D4AF37] to-amber-500 hover:from-amber-400 hover:to-amber-600 text-[#10214B] shadow-sm transition"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>Bayar</span>
+          </button>
+
+          {/* Kanan Desktop: Semua Tombol Aksi */}
+          <div className="hidden sm:flex items-center justify-end gap-2">
+            {isSupabaseConfigured && (
               <button
                 type="button"
-                onClick={handleCopyShareLink}
-                title="Salin Link Ruang"
-                className="flex-1 sm:flex-initial inline-flex min-h-9 sm:min-h-10 items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white/10 hover:bg-white/20 text-pink-100 transition"
+                onClick={() => fetchFromSupabase(roomId, true)}
+                title="Muat Ulang Data Terbaru dari Cloud"
+                className="inline-flex min-h-10 items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white/10 hover:bg-white/20 text-slate-100 transition"
               >
-                <Share2 className="w-3.5 h-3.5 text-pink-300" />
-                <span className="sm:hidden md:inline">Bagikan</span>
+                <RefreshCw className={`w-3.5 h-3.5 text-[#D4AF37] ${syncStatus === 'connecting' || syncStatus === 'syncing' ? 'animate-spin' : ''}`} />
+                <span className="hidden lg:inline">Refresh</span>
               </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setRoomInput(roomId);
-                  setRoomModalOpen(true);
-                }}
-                title="Ganti Kode Ruang"
-                className="flex-1 sm:flex-initial inline-flex min-h-9 sm:min-h-10 items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white/10 hover:bg-white/20 text-pink-100 transition"
-              >
-                <span>Ruang</span>
-              </button>
-            </div>
-
-            {/* Menu Dropdown Titik Tiga khusus Mobile */}
-            <div className="relative sm:hidden">
-              <button
-                type="button"
-                onClick={() => setMobileMenuOpen((prev) => !prev)}
-                aria-label="Menu Lainnya"
-                className="relative inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg bg-white/10 hover:bg-white/20 text-pink-100 transition"
-              >
-                <MoreVertical className="w-4 h-4" />
-                <span
-                  className={`absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full ${
-                    syncStatus === 'synced'
-                      ? 'bg-emerald-400'
-                      : syncStatus === 'connecting' || syncStatus === 'syncing'
-                      ? 'bg-amber-400 animate-pulse'
-                      : 'bg-rose-400'
-                  }`}
-                />
-              </button>
-
-              {mobileMenuOpen && (
-                <>
-                  <div className="fixed inset-0 z-40" onClick={() => setMobileMenuOpen(false)} />
-                  <div className="absolute right-0 mt-2 w-52 rounded-xl bg-white text-[#1E1B24] shadow-xl border border-pink-100 py-1.5 z-50 text-xs font-medium">
-                    <div className="px-3.5 py-2 border-b border-pink-100 bg-pink-50/40">
-                      <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
-                        Status Sinkronisasi
-                      </span>
-                      <div className="inline-flex rounded-full bg-[#1E1B24] px-1.5 py-0.5">
-                        <SyncBadge />
-                      </div>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setMobileMenuOpen(false);
-                        handleExportExcel();
-                      }}
-                      className="w-full px-3.5 py-2.5 text-left flex items-center gap-2.5 hover:bg-pink-50 transition"
-                    >
-                      <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
-                      <span>Export Excel</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setMobileMenuOpen(false);
-                        handleExportJSON();
-                      }}
-                      className="w-full px-3.5 py-2.5 text-left flex items-center gap-2.5 hover:bg-pink-50 transition"
-                    >
-                      <Download className="w-4 h-4 text-pink-600" />
-                      <span>Backup JSON</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setMobileMenuOpen(false);
-                        fileInputRef.current?.click();
-                      }}
-                      className="w-full px-3.5 py-2.5 text-left flex items-center gap-2.5 hover:bg-pink-50 transition"
-                    >
-                      <Upload className="w-4 h-4 text-slate-600" />
-                      <span>Restore JSON</span>
-                    </button>
-                  </div>
-                </>
-              )}
-            </div>
-
-            {/* Tombol Sekunder & Utama Desktop */}
+            )}
+            <button
+              type="button"
+              onClick={handleCopyShareLink}
+              title="Salin Link Ruang"
+              className="inline-flex min-h-10 items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white/10 hover:bg-white/20 text-slate-100 transition"
+            >
+              <Share2 className="w-3.5 h-3.5 text-[#D4AF37]" />
+              <span className="hidden md:inline">Bagikan</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setRoomInput(roomId);
+                setRoomModalOpen(true);
+              }}
+              title="Ganti Kode Ruang"
+              className="inline-flex min-h-10 items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white/10 hover:bg-white/20 text-slate-100 transition"
+            >
+              <span>Ruang</span>
+            </button>
             <button
               type="button"
               onClick={handleExportExcel}
-              className="hidden sm:inline-flex min-h-10 items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white/10 hover:bg-white/20 text-pink-100 transition"
+              className="inline-flex min-h-10 items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white/10 hover:bg-white/20 text-slate-100 transition"
             >
-              <FileSpreadsheet className="w-3.5 h-3.5 text-pink-300" />
+              <FileSpreadsheet className="w-3.5 h-3.5 text-[#D4AF37]" />
               <span className="hidden md:inline">Excel</span>
             </button>
             <button
               type="button"
               onClick={handleExportJSON}
-              className="hidden sm:inline-flex min-h-10 items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white/10 hover:bg-white/20 text-pink-100 transition"
+              className="inline-flex min-h-10 items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white/10 hover:bg-white/20 text-slate-100 transition"
             >
-              <Download className="w-3.5 h-3.5 text-pink-300" />
+              <Download className="w-3.5 h-3.5 text-[#D4AF37]" />
               <span className="hidden md:inline">Backup</span>
             </button>
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="hidden sm:inline-flex min-h-10 items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white/10 hover:bg-white/20 text-pink-100 transition"
+              className="inline-flex min-h-10 items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white/10 hover:bg-white/20 text-slate-100 transition"
             >
-              <Upload className="w-3.5 h-3.5 text-pink-300" />
+              <Upload className="w-3.5 h-3.5 text-[#D4AF37]" />
               <span className="hidden md:inline">Restore</span>
             </button>
             <input ref={fileInputRef} type="file" accept=".json" onChange={handleImportJSONFile} className="hidden" />
@@ -966,7 +909,7 @@ export default function App() {
                   forceType: null,
                 })
               }
-              className="hidden sm:inline-flex min-h-10 items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-gradient-to-r from-pink-500 to-rose-500 hover:from-pink-600 hover:to-rose-600 text-white shadow-sm transition"
+              className="inline-flex min-h-10 items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-gradient-to-r from-[#D4AF37] to-amber-500 hover:from-amber-400 hover:to-amber-600 text-[#10214B] shadow-sm transition"
             >
               <Plus className="w-4 h-4" />
               <span>Catat Bayar</span>
@@ -976,10 +919,10 @@ export default function App() {
       </header>
 
       {/* Main Content */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6">
-        {/* Navigation Tabs */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-3">
-          <div className="w-full sm:w-auto flex items-center overflow-x-auto p-1 rounded-xl bg-pink-100/70 border border-pink-200/60">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 space-y-5 sm:space-y-6">
+        {/* Navigation Tabs + Tombol Titik Tiga (Mobile) sejajar dengan Dashboard */}
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex-1 sm:flex-initial flex items-center overflow-x-auto p-1 rounded-xl bg-amber-100/75 backdrop-blur-xs border border-amber-200/80">
             {[
               { id: 'dashboard', label: 'Dashboard' },
               { id: 'allocations', label: `Pos Tagihan (${enrichedItems.length})` },
@@ -989,10 +932,10 @@ export default function App() {
                 type="button"
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`shrink-0 px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition ${
+                className={`shrink-0 px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-semibold transition ${
                   activeTab === tab.id
-                    ? 'bg-[#1E1B24] text-white shadow-sm'
-                    : 'text-[#1E1B24]/70 hover:text-[#1E1B24]'
+                    ? 'bg-[#10214B] text-white shadow-sm'
+                    : 'text-[#10214B]/80 hover:text-[#10214B]'
                 }`}
               >
                 {tab.label}
@@ -1000,10 +943,139 @@ export default function App() {
             ))}
           </div>
 
+          {/* Menu Titik Tiga khusus Mobile sejajar tab navigasi */}
+          <div className="relative sm:hidden shrink-0">
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              aria-label="Menu Lainnya"
+              className="relative inline-flex h-10 w-10 items-center justify-center rounded-xl bg-amber-100/85 backdrop-blur-xs border border-amber-300/80 text-[#10214B] shadow-xs hover:bg-amber-200/80 transition"
+            >
+              <MoreVertical className="w-4 h-4" />
+              <span
+                className={`absolute top-1.5 right-1.5 w-2 h-2 rounded-full ring-2 ring-white ${
+                  syncStatus === 'synced'
+                    ? 'bg-emerald-500'
+                    : syncStatus === 'connecting' || syncStatus === 'syncing'
+                    ? 'bg-amber-500 animate-pulse'
+                    : 'bg-rose-500'
+                }`}
+              />
+            </button>
+
+            {mobileMenuOpen && (
+              <>
+                <div className="fixed inset-0 z-40" onClick={() => setMobileMenuOpen(false)} />
+                <div className="absolute right-0 mt-2 w-56 rounded-2xl bg-white/95 backdrop-blur-md text-[#10214B] shadow-xl border border-amber-200 py-1.5 z-50 text-xs font-semibold">
+                  <div className="px-3.5 py-2 border-b border-slate-100 bg-[#FAF7F0]">
+                    <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                      Status Sinkronisasi
+                    </span>
+                    <div className="inline-flex rounded-full bg-[#10214B] px-1.5 py-0.5">
+                      <SyncBadge />
+                    </div>
+                  </div>
+
+                  {isSupabaseConfigured && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMobileMenuOpen(false);
+                        fetchFromSupabase(roomId, true);
+                      }}
+                      className="w-full px-3.5 py-2.5 text-left flex items-center gap-2.5 hover:bg-amber-50 transition"
+                    >
+                      <RefreshCw className={`w-4 h-4 text-[#D4AF37] ${syncStatus === 'connecting' || syncStatus === 'syncing' ? 'animate-spin' : ''}`} />
+                      <span>Refresh Data Cloud</span>
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      handleCopyShareLink();
+                    }}
+                    className="w-full px-3.5 py-2.5 text-left flex items-center gap-2.5 hover:bg-amber-50 transition"
+                  >
+                    <Share2 className="w-4 h-4 text-[#10214B]" />
+                    <span>Bagikan Link Ruang</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      setRoomInput(roomId);
+                      setRoomModalOpen(true);
+                    }}
+                    className="w-full px-3.5 py-2.5 text-left flex items-center gap-2.5 hover:bg-amber-50 transition"
+                  >
+                    <KeyRound className="w-4 h-4 text-[#10214B]" />
+                    <span>Ganti Kode Ruang</span>
+                  </button>
+
+                  <div className="my-1 border-t border-slate-100" />
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      handleExportExcel();
+                    }}
+                    className="w-full px-3.5 py-2.5 text-left flex items-center gap-2.5 hover:bg-amber-50 transition"
+                  >
+                    <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
+                    <span>Export Excel</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      handleExportJSON();
+                    }}
+                    className="w-full px-3.5 py-2.5 text-left flex items-center gap-2.5 hover:bg-amber-50 transition"
+                  >
+                    <Download className="w-4 h-4 text-[#10214B]" />
+                    <span>Backup JSON</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      fileInputRef.current?.click();
+                    }}
+                    className="w-full px-3.5 py-2.5 text-left flex items-center gap-2.5 hover:bg-amber-50 transition"
+                  >
+                    <Upload className="w-4 h-4 text-slate-600" />
+                    <span>Restore JSON</span>
+                  </button>
+
+                  <div className="my-1 border-t border-slate-100" />
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      handleResetData();
+                    }}
+                    className="w-full px-3.5 py-2.5 text-left flex items-center gap-2.5 text-rose-600 hover:bg-rose-50 transition"
+                  >
+                    <RotateCcw className="w-4 h-4" />
+                    <span>Reset Data Awal</span>
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+
+          {/* Tombol Reset Data Awal khusus Desktop */}
           <button
             type="button"
             onClick={handleResetData}
-            className="inline-flex min-h-10 self-end sm:self-auto items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer"
+            className="hidden sm:inline-flex min-h-10 items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             Reset Data Awal
@@ -1012,18 +1084,18 @@ export default function App() {
 
         {/* KPI Cards: 4 Kartu Utama Budget + 1 Kartu Biaya Tak Terduga */}
         <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-          <div className="bg-white rounded-2xl p-5 border border-pink-100 shadow-sm">
+          <div className="glass-card rounded-2xl p-5">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">Total Tagihan</span>
-              <div className="w-8 h-8 rounded-lg bg-pink-50 text-pink-600 flex items-center justify-center">
+              <div className="w-8 h-8 rounded-lg bg-blue-50 text-[#10214B] flex items-center justify-center">
                 <Wallet className="w-4 h-4" />
               </div>
             </div>
-            <p className="mt-3 text-xl xl:text-2xl font-bold text-[#1E1B24]">{formatIDR(summary.totalTagihan)}</p>
+            <p className="mt-3 text-xl xl:text-2xl font-bold text-[#10214B]">{formatIDR(summary.totalTagihan)}</p>
             <p className="mt-1 text-xs text-slate-500">{summary.plannedCount} pos alokasi rutin</p>
           </div>
 
-          <div className="bg-white rounded-2xl p-5 border border-pink-100 shadow-sm">
+          <div className="glass-card rounded-2xl p-5">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">Sudah Dibayar</span>
               <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
@@ -1044,7 +1116,7 @@ export default function App() {
             )}
           </div>
 
-          <div className="bg-white rounded-2xl p-5 border border-pink-100 shadow-sm">
+          <div className="glass-card rounded-2xl p-5">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">Sisa Pembayaran</span>
               <div className="w-8 h-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center">
@@ -1056,9 +1128,9 @@ export default function App() {
           </div>
 
           {/* Kartu Biaya Tak Terduga (Di Luar Budget) */}
-          <div className="bg-amber-50/70 rounded-2xl p-5 border border-amber-200/80 shadow-sm">
+          <div className="glass-card-amber rounded-2xl p-5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold uppercase tracking-wider text-amber-800">Biaya Tak Terduga</span>
+              <span className="text-xs font-semibold uppercase tracking-wider text-amber-900">Biaya Tak Terduga</span>
               <button
                 type="button"
                 onClick={() =>
@@ -1070,35 +1142,35 @@ export default function App() {
                   })
                 }
                 title="Tambah Biaya Tak Terduga"
-                className="w-8 h-8 rounded-lg bg-amber-200/80 hover:bg-amber-300 text-amber-800 flex items-center justify-center transition"
+                className="w-8 h-8 rounded-lg bg-amber-200 hover:bg-amber-300 text-amber-900 flex items-center justify-center transition"
               >
                 <Flame className="w-4 h-4" />
               </button>
             </div>
-            <p className="mt-3 text-xl xl:text-2xl font-bold text-amber-700">{formatIDR(summary.totalTakTerduga)}</p>
-            <p className="mt-1 text-xs text-amber-800/80">
+            <p className="mt-3 text-xl xl:text-2xl font-bold text-amber-800">{formatIDR(summary.totalTakTerduga)}</p>
+            <p className="mt-1 text-xs text-amber-900/80">
               {summary.unplannedCount} pos ({summary.takTerdugaTxCount} transaksi) di luar budget
             </p>
           </div>
 
           {/* Progres Pelunasan + Total Kas Keluar */}
-          <div className="bg-[#1E1B24] text-white rounded-2xl p-5 shadow-sm flex flex-col justify-between sm:col-span-2 lg:col-span-1">
+          <div className="glass-card-navy text-white rounded-2xl p-5 flex flex-col justify-between sm:col-span-2 lg:col-span-1">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold uppercase tracking-wider text-pink-200/80">Progres Budget</span>
+              <span className="text-xs font-semibold uppercase tracking-wider text-amber-200/90">Progres Budget</span>
               <StatusBadge status={summary.overallStatus} />
             </div>
             <div className="mt-3">
               <div className="flex items-baseline justify-between mb-1.5">
                 <span className="text-2xl font-bold text-white">{summary.progressPct}%</span>
-                <span className="text-xs text-pink-200/70">Terealisasi</span>
+                <span className="text-xs text-amber-200/80">Terealisasi</span>
               </div>
               <div className="w-full h-2.5 bg-white/15 rounded-full overflow-hidden">
                 <div
-                  className="h-full bg-gradient-to-r from-pink-400 to-rose-500 rounded-full transition-all duration-500"
+                  className="h-full bg-gradient-to-r from-[#D4AF37] to-amber-400 rounded-full transition-all duration-500"
                   style={{ width: `${summary.progressPct}%` }}
                 />
               </div>
-              <p className="mt-2.5 pt-2 border-t border-white/10 text-[11px] text-pink-200/80 flex items-center justify-between">
+              <p className="mt-2.5 pt-2 border-t border-white/15 text-[11px] text-amber-100/85 flex items-center justify-between">
                 <span>Total Kas Keluar:</span>
                 <strong className="text-white">{formatIDR(summary.totalKasKeluar)}</strong>
               </p>
@@ -1108,8 +1180,8 @@ export default function App() {
 
         {/* Banner Info Kelebihan Bayar */}
         {summary.overpaidItems.length > 0 && (
-          <div className="rounded-2xl bg-amber-50 border border-amber-200 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-            <div className="flex items-start sm:items-center gap-2 text-amber-900">
+          <div className="rounded-2xl glass-card-amber px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+            <div className="flex items-start sm:items-center gap-2 text-amber-950">
               <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5 sm:mt-0" />
               <div>
                 <span className="font-bold">Info Kelebihan Bayar ({formatIDR(summary.totalOverpaid)}): </span>
@@ -1123,7 +1195,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setActiveTab('allocations')}
-              className="shrink-0 font-bold text-amber-800 hover:underline self-end sm:self-auto"
+              className="shrink-0 font-bold text-[#10214B] hover:underline self-end sm:self-auto"
             >
               Cek di Pos Tagihan →
             </button>
@@ -1133,34 +1205,34 @@ export default function App() {
         {/* DASHBOARD TAB */}
         {activeTab === 'dashboard' && (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <div className="lg:col-span-2 bg-white rounded-2xl border border-pink-100 shadow-sm p-5 sm:p-6">
+            <div className="lg:col-span-2 glass-card rounded-2xl p-5 sm:p-6">
               <div className="flex items-center justify-between mb-4">
                 <div>
-                  <h2 className="text-base font-bold text-[#1E1B24]">Progres per Kategori Pos</h2>
+                  <h2 className="text-base font-bold text-[#10214B]">Progres per Kategori Pos</h2>
                   <p className="text-xs text-slate-500">Perbandingan realisasi aktual terhadap target anggaran</p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setActiveTab('allocations')}
-                  className="text-xs font-semibold text-pink-600 hover:text-pink-700"
+                  className="text-xs font-semibold text-[#10214B] hover:text-amber-700"
                 >
                   Lihat Semua Pos →
                 </button>
               </div>
               <div className="space-y-4 max-h-[560px] overflow-y-auto pr-1">
                 {categoryBreakdown.map((cat) => (
-                  <div key={cat.category} className="p-3.5 rounded-xl bg-[#FFF8FA] border border-pink-100/80">
+                  <div key={cat.category} className="p-3.5 rounded-xl bg-white/60 backdrop-blur-xs border border-white/70">
                     <div className="flex items-center justify-between text-sm mb-1.5">
-                      <span className="font-semibold text-[#1E1B24]">{cat.category}</span>
+                      <span className="font-semibold text-[#10214B]">{cat.category}</span>
                       <div className="text-right">
-                        <span className="font-bold text-[#1E1B24]">{formatIDR(cat.paid)}</span>
+                        <span className="font-bold text-[#10214B]">{formatIDR(cat.paid)}</span>
                         <span className="text-slate-400 text-xs"> / {formatIDR(cat.target)}</span>
                       </div>
                     </div>
-                    <div className="w-full h-2 bg-pink-100 rounded-full overflow-hidden">
+                    <div className="w-full h-2 bg-slate-200/80 rounded-full overflow-hidden">
                       <div
                         className={`h-full rounded-full transition-all duration-500 ${
-                          cat.pct >= 100 ? 'bg-emerald-500' : 'bg-gradient-to-r from-pink-400 to-rose-500'
+                          cat.pct >= 100 ? 'bg-emerald-500' : 'bg-gradient-to-r from-[#10214B] to-blue-600'
                         }`}
                         style={{ width: `${cat.pct}%` }}
                       />
@@ -1177,7 +1249,7 @@ export default function App() {
             <div className="space-y-6">
               {/* Kartu Khusus Pos Kelebihan Bayar */}
               {summary.overpaidItems.length > 0 && (
-                <div className="bg-amber-50/80 rounded-2xl border border-amber-200 shadow-sm p-5">
+                <div className="glass-card-amber rounded-2xl p-5">
                   <div className="flex items-center justify-between mb-1 gap-2">
                     <div className="flex items-center gap-2 min-w-0">
                       <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
@@ -1185,11 +1257,11 @@ export default function App() {
                         Pos Kelebihan Bayar ({summary.overpaidItems.length})
                       </h2>
                     </div>
-                    <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-200/80 text-amber-900 shrink-0">
+                    <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-200 text-amber-950 shrink-0">
                       +{formatIDR(summary.totalOverpaid)}
                     </span>
                   </div>
-                  <p className="text-xs text-amber-800/80 mb-3">
+                  <p className="text-xs text-amber-900/80 mb-3">
                     Realisasi melebihi target budget awal. Ubah tipe ke Tak Terduga jika ini pengeluaran insidental.
                   </p>
 
@@ -1197,10 +1269,10 @@ export default function App() {
                     {summary.overpaidItems.map((item) => (
                       <div
                         key={item.id}
-                        className="p-3 rounded-xl border border-amber-200/80 bg-white flex items-center justify-between gap-2"
+                        className="p-3 rounded-xl border border-amber-200/80 bg-white/75 flex items-center justify-between gap-2"
                       >
                         <div className="min-w-0">
-                          <p className="text-xs font-semibold text-[#1E1B24] truncate">
+                          <p className="text-xs font-semibold text-[#10214B] truncate">
                             {item.category} — {item.name}
                           </p>
                           <p className="text-[11px] text-slate-500 mt-0.5">
@@ -1215,7 +1287,7 @@ export default function App() {
                           type="button"
                           onClick={() => setItemModal({ open: true, editItem: item })}
                           title="Edit Pos / Pindah ke Tak Terduga"
-                          className="px-2.5 py-1.5 rounded-lg bg-amber-100 text-amber-900 hover:bg-amber-200 text-xs font-semibold transition shrink-0"
+                          className="px-2.5 py-1.5 rounded-lg bg-amber-100 text-amber-950 hover:bg-amber-200 text-xs font-semibold transition shrink-0"
                         >
                           Edit Pos
                         </button>
@@ -1225,11 +1297,11 @@ export default function App() {
                 </div>
               )}
 
-              <div className="bg-white rounded-2xl border border-pink-100 shadow-sm p-5">
-                <h2 className="text-base font-bold text-[#1E1B24] mb-1">Perlu Dilunasi</h2>
+              <div className="glass-card rounded-2xl p-5">
+                <h2 className="text-base font-bold text-[#10214B] mb-1">Perlu Dilunasi</h2>
                 <p className="text-xs text-slate-500 mb-3">Pos budget dengan sisa tagihan belum dibayar</p>
                 {enrichedItems.filter((i) => !i.isUnplanned && i.remaining > 0).length === 0 ? (
-                  <div className="p-4 rounded-xl bg-emerald-50 text-emerald-700 text-xs font-medium text-center">
+                  <div className="p-4 rounded-xl bg-emerald-50/80 text-emerald-700 text-xs font-medium text-center">
                     Semua pos alokasi budget bulan ini sudah lunas!
                   </div>
                 ) : (
@@ -1237,15 +1309,15 @@ export default function App() {
                     {enrichedItems
                       .filter((i) => !i.isUnplanned && i.remaining > 0)
                       .map((item) => (
-                        <div key={item.id} className="p-3 rounded-xl border border-pink-100 bg-[#FFF8FA] flex items-center justify-between gap-2">
+                        <div key={item.id} className="p-3 rounded-xl border border-white/70 bg-white/60 backdrop-blur-xs flex items-center justify-between gap-2">
                           <div>
-                            <p className="text-xs font-semibold text-[#1E1B24]">{item.category} — {item.name}</p>
+                            <p className="text-xs font-semibold text-[#10214B]">{item.category} — {item.name}</p>
                             <p className="text-xs text-rose-600 font-bold mt-0.5">Sisa: {formatIDR(item.remaining)}</p>
                           </div>
                           <button
                             type="button"
                             onClick={() => setPayModal({ open: true, itemId: item.id, editPayment: null, forceType: null })}
-                            className="px-2.5 py-1.5 rounded-lg bg-[#1E1B24] text-white text-xs font-semibold hover:bg-pink-600 transition shrink-0"
+                            className="px-2.5 py-1.5 rounded-lg bg-[#10214B] text-white text-xs font-semibold hover:bg-blue-900 transition shrink-0"
                           >
                             Bayar
                           </button>
@@ -1255,19 +1327,19 @@ export default function App() {
                 )}
               </div>
 
-              <div className="bg-white rounded-2xl border border-pink-100 shadow-sm p-5">
+              <div className="glass-card rounded-2xl p-5">
                 <div className="flex items-center justify-between mb-3">
-                  <h2 className="text-base font-bold text-[#1E1B24]">Pembayaran Terbaru</h2>
-                  <button type="button" onClick={() => setActiveTab('history')} className="text-xs font-semibold text-pink-600">
+                  <h2 className="text-base font-bold text-[#10214B]">Pembayaran Terbaru</h2>
+                  <button type="button" onClick={() => setActiveTab('history')} className="text-xs font-semibold text-[#10214B] hover:text-amber-700">
                     Semua →
                   </button>
                 </div>
                 <div className="space-y-2.5">
                   {allPayments.slice(0, 5).map((p) => (
-                    <div key={p.id} className="flex items-center justify-between py-2 border-b border-pink-50 last:border-0 gap-2">
+                    <div key={p.id} className="flex items-center justify-between py-2 border-b border-slate-200/60 last:border-0 gap-2">
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5 flex-wrap">
-                          <p className="text-xs font-semibold text-[#1E1B24]">{p.category} ({p.itemName})</p>
+                          <p className="text-xs font-semibold text-[#10214B]">{p.category} ({p.itemName})</p>
                           {p.isUnplanned && (
                             <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-100 text-amber-800">
                               Tak Terduga
@@ -1289,16 +1361,16 @@ export default function App() {
 
         {/* ALLOCATIONS TAB */}
         {activeTab === 'allocations' && (
-          <section className="bg-white rounded-2xl border border-pink-100 shadow-sm overflow-hidden">
-            <div className="p-4 sm:p-5 border-b border-pink-100 space-y-3">
+          <section className="glass-card rounded-2xl overflow-hidden">
+            <div className="p-4 sm:p-5 border-b border-white/60 space-y-3">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 {/* Filter Pil Tipe Pos */}
-                <div className="inline-flex rounded-xl bg-pink-50 p-1 self-start border border-pink-100">
+                <div className="inline-flex rounded-xl bg-white/65 p-1 self-start border border-white/80">
                   <button
                     type="button"
                     onClick={() => setTypeFilter('ALL')}
                     className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
-                      typeFilter === 'ALL' ? 'bg-[#1E1B24] text-white shadow-sm' : 'text-slate-600'
+                      typeFilter === 'ALL' ? 'bg-[#10214B] text-white shadow-sm' : 'text-slate-600'
                     }`}
                   >
                     Semua ({enrichedItems.length})
@@ -1307,7 +1379,7 @@ export default function App() {
                     type="button"
                     onClick={() => setTypeFilter('planned')}
                     className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
-                      typeFilter === 'planned' ? 'bg-[#1E1B24] text-white shadow-sm' : 'text-slate-600'
+                      typeFilter === 'planned' ? 'bg-[#10214B] text-white shadow-sm' : 'text-slate-600'
                     }`}
                   >
                     Pos Budget ({summary.plannedCount})
@@ -1316,7 +1388,7 @@ export default function App() {
                     type="button"
                     onClick={() => setTypeFilter('unplanned')}
                     className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
-                      typeFilter === 'unplanned' ? 'bg-amber-600 text-white shadow-sm' : 'text-amber-800'
+                      typeFilter === 'unplanned' ? 'bg-amber-600 text-white shadow-sm' : 'text-amber-900'
                     }`}
                   >
                     Tak Terduga ({summary.unplannedCount})
@@ -1326,7 +1398,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setItemModal({ open: true, editItem: null })}
-                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-[#1E1B24] text-white hover:bg-pink-600 transition"
+                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-[#10214B] text-white hover:bg-blue-900 transition"
                 >
                   <Plus className="w-4 h-4" />
                   Tambah Pos Baru
@@ -1341,14 +1413,14 @@ export default function App() {
                     placeholder="Cari kategori atau nama pos..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm rounded-xl border border-pink-200 focus:outline-none focus:ring-2 focus:ring-pink-400 bg-[#FFF8FA]"
+                    className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm rounded-xl border border-amber-200 focus:outline-none focus:ring-2 focus:ring-[#10214B] bg-white/80"
                   />
                 </div>
                 {typeFilter !== 'unplanned' && (
                   <select
                     value={statusFilter}
                     onChange={(e) => setStatusFilter(e.target.value)}
-                    className="px-3 py-2 text-xs sm:text-sm rounded-xl border border-pink-200 bg-[#FFF8FA] focus:outline-none focus:ring-2 focus:ring-pink-400"
+                    className="px-3 py-2 text-xs sm:text-sm rounded-xl border border-amber-200 bg-white/80 focus:outline-none focus:ring-2 focus:ring-[#10214B]"
                   >
                     <option value="ALL">Semua Status</option>
                     <option value="Lunas">Lunas</option>
@@ -1363,7 +1435,7 @@ export default function App() {
             <div className="hidden lg:block overflow-x-auto">
               <table className="w-full min-w-[1000px] text-left border-collapse">
                 <thead>
-                  <tr className="bg-[#FFF8FA] border-b border-pink-100 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  <tr className="bg-white/50 border-b border-white/70 text-[11px] font-bold uppercase tracking-wider text-slate-500">
                     <th className="py-3.5 px-4">Kategori & Nama Pos</th>
                     <th className="py-3.5 px-4 text-right">Target Anggaran</th>
                     <th className="py-3.5 px-4 text-right">Sudah Dibayar</th>
@@ -1373,15 +1445,15 @@ export default function App() {
                     <th className="py-3.5 px-4 text-right">Aksi</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-pink-50 text-xs sm:text-sm">
+                <tbody className="divide-y divide-slate-200/50 text-xs sm:text-sm">
                   {filteredItems.map((item, index) => (
                     <React.Fragment key={item.id}>
-                      <tr className={item.isUnplanned ? 'bg-amber-50/30 hover:bg-amber-50/60 transition' : 'hover:bg-pink-50/40 transition'}>
+                      <tr className={item.isUnplanned ? 'bg-amber-50/40 hover:bg-amber-50/70 transition' : 'hover:bg-white/40 transition'}>
                         <td className="py-3.5 px-4">
-                          <span className={`text-[11px] font-semibold uppercase ${item.isUnplanned ? 'text-amber-700' : 'text-pink-600'}`}>
+                          <span className={`text-[11px] font-semibold uppercase ${item.isUnplanned ? 'text-amber-700' : 'text-blue-800'}`}>
                             {item.category}
                           </span>
-                          <p className="font-semibold text-[#1E1B24]">{item.name}</p>
+                          <p className="font-semibold text-[#10214B]">{item.name}</p>
                         </td>
                         <td className="py-3.5 px-4 text-right font-medium">
                           {item.isUnplanned ? <span className="text-slate-400">-</span> : formatIDR(item.target)}
@@ -1402,9 +1474,9 @@ export default function App() {
                             <span className="text-xs font-medium text-amber-700">{item.payments.length} transaksi</span>
                           ) : (
                             <div className="flex items-center gap-2">
-                              <div className="w-full h-2 bg-pink-100 rounded-full overflow-hidden">
+                              <div className="w-full h-2 bg-slate-200/80 rounded-full overflow-hidden">
                                 <div
-                                  className={`h-full rounded-full ${item.pct >= 100 ? 'bg-emerald-500' : 'bg-pink-500'}`}
+                                  className={`h-full rounded-full ${item.pct >= 100 ? 'bg-emerald-500' : 'bg-[#10214B]'}`}
                                   style={{ width: `${item.pct}%` }}
                                 />
                               </div>
@@ -1423,7 +1495,7 @@ export default function App() {
                               disabled={index === 0}
                               title="Naikkan urutan pos"
                               aria-label={`Naikkan urutan ${item.name}`}
-                              className="min-h-10 min-w-10 inline-flex items-center justify-center rounded-lg text-slate-500 hover:text-pink-600 hover:bg-pink-100 disabled:opacity-30 disabled:cursor-not-allowed transition"
+                              className="min-h-10 min-w-10 inline-flex items-center justify-center rounded-lg text-slate-500 hover:text-[#10214B] hover:bg-amber-100/70 disabled:opacity-30 disabled:cursor-not-allowed transition"
                             >
                               <ArrowUp className="w-4 h-4" />
                             </button>
@@ -1433,7 +1505,7 @@ export default function App() {
                               disabled={index === filteredItems.length - 1}
                               title="Turunkan urutan pos"
                               aria-label={`Turunkan urutan ${item.name}`}
-                              className="min-h-10 min-w-10 inline-flex items-center justify-center rounded-lg text-slate-500 hover:text-pink-600 hover:bg-pink-100 disabled:opacity-30 disabled:cursor-not-allowed transition"
+                              className="min-h-10 min-w-10 inline-flex items-center justify-center rounded-lg text-slate-500 hover:text-[#10214B] hover:bg-amber-100/70 disabled:opacity-30 disabled:cursor-not-allowed transition"
                             >
                               <ArrowDown className="w-4 h-4" />
                             </button>
@@ -1441,7 +1513,7 @@ export default function App() {
                               type="button"
                               onClick={() => setPayModal({ open: true, itemId: item.id, editPayment: null, forceType: null })}
                               title="Tambah Pembayaran"
-                              className="px-2.5 py-1 rounded-lg bg-pink-100 text-pink-700 hover:bg-pink-200 text-xs font-semibold transition"
+                              className="px-2.5 py-1 rounded-lg bg-amber-100 text-[#10214B] hover:bg-amber-200 text-xs font-semibold transition"
                             >
                               + Bayar
                             </button>
@@ -1449,7 +1521,7 @@ export default function App() {
                               type="button"
                               onClick={() => setExpandedRow(expandedRow === item.id ? null : item.id)}
                               title="Lihat Riwayat Pos"
-                              className="p-1.5 rounded-lg text-slate-500 hover:bg-pink-100 transition"
+                              className="p-1.5 rounded-lg text-slate-500 hover:bg-amber-100/70 transition"
                             >
                               {expandedRow === item.id ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
                             </button>
@@ -1457,7 +1529,7 @@ export default function App() {
                               type="button"
                               onClick={() => setItemModal({ open: true, editItem: item })}
                               title="Edit Pos"
-                              className="p-1.5 rounded-lg text-slate-500 hover:text-[#1E1B24] hover:bg-slate-100 transition"
+                              className="p-1.5 rounded-lg text-slate-500 hover:text-[#10214B] hover:bg-slate-100 transition"
                             >
                               <Pencil className="w-3.5 h-3.5" />
                             </button>
@@ -1473,15 +1545,15 @@ export default function App() {
                         </td>
                       </tr>
                       {expandedRow === item.id && (
-                        <tr className="bg-[#FFF8FA]">
+                        <tr className="bg-white/40">
                           <td colSpan={7} className="px-6 py-3">
-                            <p className="text-xs font-bold text-[#1E1B24] mb-2">Riwayat Pembayaran ({item.payments.length}):</p>
+                            <p className="text-xs font-bold text-[#10214B] mb-2">Riwayat Pembayaran ({item.payments.length}):</p>
                             {item.payments.length === 0 ? (
                               <p className="text-xs text-slate-400">Belum ada transaksi pembayaran pada pos ini.</p>
                             ) : (
                               <div className="space-y-1.5">
                                 {item.payments.map((p) => (
-                                  <div key={p.id} className="flex items-center justify-between bg-white px-3 py-2 rounded-lg border border-pink-100 text-xs">
+                                  <div key={p.id} className="flex items-center justify-between bg-white/80 px-3 py-2 rounded-lg border border-amber-200/70 text-xs">
                                     <div className="flex items-center gap-3">
                                       <span className="font-medium text-slate-500">{formatDateID(p.date)}</span>
                                       <span className="font-bold text-emerald-600">{formatIDR(p.amount)}</span>
@@ -1491,7 +1563,7 @@ export default function App() {
                                       <button
                                         type="button"
                                         onClick={() => setPayModal({ open: true, itemId: item.id, editPayment: p, forceType: null })}
-                                        className="p-1 text-slate-500 hover:text-[#1E1B24]"
+                                        className="p-1 text-slate-500 hover:text-[#10214B]"
                                       >
                                         <Pencil className="w-3.5 h-3.5" />
                                       </button>
@@ -1522,16 +1594,16 @@ export default function App() {
                   key={item.id}
                   className={`rounded-2xl border p-4 shadow-sm ${
                     item.isUnplanned
-                      ? 'border-amber-200 bg-amber-50/40'
-                      : 'border-pink-100 bg-[#FFFDFD]'
+                      ? 'border-amber-300/80 bg-amber-50/60'
+                      : 'border-white/75 bg-white/55 backdrop-blur-xs'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <span className={`text-[11px] font-semibold uppercase tracking-wide ${item.isUnplanned ? 'text-amber-700' : 'text-pink-600'}`}>
+                      <span className={`text-[11px] font-semibold uppercase tracking-wide ${item.isUnplanned ? 'text-amber-700' : 'text-blue-800'}`}>
                         {item.category}
                       </span>
-                      <h3 className="mt-0.5 break-words text-sm font-bold text-[#1E1B24]">
+                      <h3 className="mt-0.5 break-words text-sm font-bold text-[#10214B]">
                         {item.name}
                       </h3>
                     </div>
@@ -1540,22 +1612,22 @@ export default function App() {
 
                   {item.isUnplanned ? (
                     <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
-                      <div className="rounded-xl bg-white p-2.5 border border-amber-100">
+                      <div className="rounded-xl bg-white/80 p-2.5 border border-amber-200/70">
                         <span className="block text-slate-500">Total Keluar</span>
                         <span className="font-bold text-amber-700">{formatIDR(item.paid)}</span>
                       </div>
-                      <div className="rounded-xl bg-white p-2.5 border border-amber-100">
+                      <div className="rounded-xl bg-white/80 p-2.5 border border-amber-200/70">
                         <span className="block text-slate-500">Frekuensi</span>
-                        <span className="font-semibold text-[#1E1B24]">{item.payments.length} transaksi</span>
+                        <span className="font-semibold text-[#10214B]">{item.payments.length} transaksi</span>
                       </div>
                     </div>
                   ) : (
                     <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
-                      <div className="rounded-xl bg-white p-2.5">
+                      <div className="rounded-xl bg-white/80 p-2.5 border border-white/80">
                         <span className="block text-slate-500">Target</span>
-                        <span className="font-semibold text-[#1E1B24]">{formatIDR(item.target)}</span>
+                        <span className="font-semibold text-[#10214B]">{formatIDR(item.target)}</span>
                       </div>
-                      <div className="rounded-xl bg-white p-2.5">
+                      <div className="rounded-xl bg-white/80 p-2.5 border border-white/80">
                         <span className="block text-slate-500">Terbayar</span>
                         <span className="font-semibold text-emerald-600">{formatIDR(item.paid)}</span>
                         {item.overpaid > 0 && (
@@ -1564,18 +1636,18 @@ export default function App() {
                           </span>
                         )}
                       </div>
-                      <div className="rounded-xl bg-white p-2.5">
+                      <div className="rounded-xl bg-white/80 p-2.5 border border-white/80">
                         <span className="block text-slate-500">Sisa tagihan</span>
                         <span className="font-semibold text-rose-600">{formatIDR(item.remaining)}</span>
                       </div>
-                      <div className="rounded-xl bg-white p-2.5">
+                      <div className="rounded-xl bg-white/80 p-2.5 border border-white/80">
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-slate-500">Progres</span>
                           <span className="font-semibold text-slate-700">{item.pct}%</span>
                         </div>
-                        <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-pink-100">
+                        <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-200/80">
                           <div
-                            className={`h-full rounded-full ${item.pct >= 100 ? 'bg-emerald-500' : 'bg-pink-500'}`}
+                            className={`h-full rounded-full ${item.pct >= 100 ? 'bg-emerald-500' : 'bg-[#10214B]'}`}
                             style={{ width: `${item.pct}%` }}
                           />
                         </div>
@@ -1583,8 +1655,8 @@ export default function App() {
                     </div>
                   )}
 
-                  {/* Baris Aksi Mobile Ringkas (Tanpa Tombol Urutan) */}
-                  <div className="mt-3 flex items-center justify-between gap-2 border-t border-pink-100 pt-3">
+                  {/* Baris Aksi Mobile Ringkas */}
+                  <div className="mt-3 flex items-center justify-between gap-2 border-t border-white/70 pt-3">
                     <button
                       type="button"
                       onClick={() => setPayModal({ open: true, itemId: item.id, editPayment: null, forceType: null })}
@@ -1592,8 +1664,8 @@ export default function App() {
                       aria-label={`Tambah pembayaran ${item.name}`}
                       className={`min-h-10 inline-flex items-center justify-center gap-1.5 px-3.5 rounded-xl text-xs font-semibold transition ${
                         item.isUnplanned
-                          ? 'bg-amber-200/80 text-amber-900 hover:bg-amber-300'
-                          : 'bg-pink-100 text-pink-700 hover:bg-pink-200'
+                          ? 'bg-amber-200 text-amber-950 hover:bg-amber-300'
+                          : 'bg-amber-100 text-[#10214B] hover:bg-amber-200'
                       }`}
                     >
                       <Plus className="w-4 h-4" />
@@ -1606,7 +1678,7 @@ export default function App() {
                         onClick={() => setExpandedRow(expandedRow === item.id ? null : item.id)}
                         title="Lihat Riwayat Pos"
                         aria-label={`Riwayat ${item.name}`}
-                        className="min-h-10 min-w-10 inline-flex items-center justify-center rounded-xl text-slate-500 hover:bg-pink-100 transition"
+                        className="min-h-10 min-w-10 inline-flex items-center justify-center rounded-xl text-slate-500 hover:bg-amber-100/70 transition"
                       >
                         {expandedRow === item.id ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
                       </button>
@@ -1632,8 +1704,8 @@ export default function App() {
                   </div>
 
                   {expandedRow === item.id && (
-                    <div className="mt-3 border-t border-pink-100 pt-3">
-                      <p className="mb-2 text-xs font-bold text-[#1E1B24]">
+                    <div className="mt-3 border-t border-white/70 pt-3">
+                      <p className="mb-2 text-xs font-bold text-[#10214B]">
                         Riwayat Pembayaran ({item.payments.length})
                       </p>
                       {item.payments.length === 0 ? (
@@ -1643,7 +1715,7 @@ export default function App() {
                           {item.payments.map((payment) => (
                             <div
                               key={payment.id}
-                              className="flex items-center justify-between gap-2 rounded-xl border border-pink-100 bg-white p-2.5 text-xs"
+                              className="flex items-center justify-between gap-2 rounded-xl border border-amber-200/70 bg-white/85 p-2.5 text-xs"
                             >
                               <div className="min-w-0">
                                 <p className="font-medium text-slate-500">{formatDateID(payment.date)}</p>
@@ -1682,25 +1754,25 @@ export default function App() {
 
         {/* HISTORY TAB */}
         {activeTab === 'history' && (
-          <section className="bg-white rounded-2xl border border-pink-100 shadow-sm overflow-hidden">
-            <div className="p-5 border-b border-pink-100 flex items-center justify-between">
+          <section className="glass-card rounded-2xl overflow-hidden">
+            <div className="p-5 border-b border-white/60 flex items-center justify-between">
               <div>
-                <h2 className="text-base font-bold text-[#1E1B24]">Riwayat Semua Pembayaran</h2>
+                <h2 className="text-base font-bold text-[#10214B]">Riwayat Semua Pembayaran</h2>
                 <p className="text-xs text-slate-500">Diurutkan berdasarkan tanggal transaksi terbaru</p>
               </div>
               <button
                 type="button"
                 onClick={() => setPayModal({ open: true, itemId: enrichedItems[0]?.id || '', editPayment: null, forceType: null })}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-pink-500 text-white hover:bg-pink-600 transition"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-[#10214B] text-white hover:bg-blue-900 transition"
               >
-                <Plus className="w-4 h-4" />
+                <Plus className="w-4 h-4 text-[#D4AF37]" />
                 Input Pembayaran
               </button>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="bg-[#FFF8FA] border-b border-pink-100 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  <tr className="bg-white/50 border-b border-white/70 text-[11px] font-bold uppercase tracking-wider text-slate-500">
                     <th className="py-3.5 px-4">Tanggal</th>
                     <th className="py-3.5 px-4">Pos Alokasi</th>
                     <th className="py-3.5 px-4">Catatan</th>
@@ -1709,20 +1781,20 @@ export default function App() {
                     <th className="py-3.5 px-4 text-right">Aksi</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-pink-50 text-xs sm:text-sm">
+                <tbody className="divide-y divide-slate-200/50 text-xs sm:text-sm">
                   {allPayments.map((p) => (
-                    <tr key={p.id} className="hover:bg-pink-50/40">
+                    <tr key={p.id} className="hover:bg-white/40">
                       <td className="py-3.5 px-4 whitespace-nowrap font-medium text-slate-600">
                         <div className="flex items-center gap-1.5">
-                          <Calendar className="w-3.5 h-3.5 text-pink-400" />
+                          <Calendar className="w-3.5 h-3.5 text-[#D4AF37]" />
                           {formatDateID(p.date)}
                         </div>
                       </td>
                       <td className="py-3.5 px-4">
-                        <span className={`text-[11px] font-semibold uppercase ${p.isUnplanned ? 'text-amber-700' : 'text-pink-600'}`}>
+                        <span className={`text-[11px] font-semibold uppercase ${p.isUnplanned ? 'text-amber-700' : 'text-blue-800'}`}>
                           {p.category}
                         </span>
-                        <p className="font-semibold text-[#1E1B24]">{p.itemName}</p>
+                        <p className="font-semibold text-[#10214B]">{p.itemName}</p>
                       </td>
                       <td className="py-3.5 px-4 text-slate-500">{p.note || '-'}</td>
                       <td className={`py-3.5 px-4 text-right font-bold ${p.isUnplanned ? 'text-amber-700' : 'text-emerald-600'}`}>
@@ -1783,9 +1855,9 @@ export default function App() {
       {/* ROOM SYNC MODAL */}
       {roomModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-pink-100">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-amber-200/70">
             <div className="flex items-center justify-between mb-3">
-              <h3 className="text-base font-bold text-[#1E1B24]">Kode Ruang Cloud</h3>
+              <h3 className="text-base font-bold text-[#10214B]">Kode Ruang Cloud</h3>
               <button type="button" onClick={() => setRoomModalOpen(false)} className="text-slate-400 hover:text-slate-600">
                 <X className="w-5 h-5" />
               </button>
@@ -1798,7 +1870,7 @@ export default function App() {
               value={roomInput}
               onChange={(e) => setRoomInput(e.target.value)}
               placeholder="Contoh: keluarga-open"
-              className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-pink-200 bg-[#FFF8FA] mb-4"
+              className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-amber-200 bg-[#FAF7F0] mb-4"
             />
             <div className="flex justify-end gap-2">
               <button
@@ -1818,7 +1890,7 @@ export default function App() {
                     showToast(`Beralih ke ruang: ${clean}`);
                   }
                 }}
-                className="px-4 py-2 rounded-xl text-xs font-semibold bg-[#1E1B24] text-white hover:bg-pink-600"
+                className="px-4 py-2 rounded-xl text-xs font-semibold bg-[#10214B] text-white hover:bg-blue-900"
               >
                 Terapkan Ruang
               </button>
@@ -1830,8 +1902,8 @@ export default function App() {
       {/* CONFIRMATION MODAL */}
       {confirmModal.open && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-pink-100">
-            <h3 className="text-base font-bold text-[#1E1B24]">{confirmModal.title}</h3>
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-amber-200/70">
+            <h3 className="text-base font-bold text-[#10214B]">{confirmModal.title}</h3>
             <p className="text-sm text-slate-600 mt-2">{confirmModal.message}</p>
             <div className="mt-5 flex justify-end gap-2">
               <button
@@ -1901,11 +1973,11 @@ function PaymentModal({ items, unplannedSuggestions, initialItemId, editPayment,
 
   return (
     <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-pink-100">
+      <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-amber-200/70">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
-            <CreditCard className="w-5 h-5 text-pink-500" />
-            <h3 className="text-base font-bold text-[#1E1B24]">
+            <CreditCard className="w-5 h-5 text-[#10214B]" />
+            <h3 className="text-base font-bold text-[#10214B]">
               {editPayment ? 'Edit Pembayaran' : 'Catat Pembayaran Baru'}
             </h3>
           </div>
@@ -1924,7 +1996,7 @@ function PaymentModal({ items, unplannedSuggestions, initialItemId, editPayment,
                   setError('');
                 }}
                 className={`py-2 px-3 rounded-lg font-semibold transition ${
-                  mode === 'planned' ? 'bg-white text-pink-700 shadow-sm' : 'text-slate-600'
+                  mode === 'planned' ? 'bg-white text-[#10214B] shadow-sm' : 'text-slate-600'
                 }`}
               >
                 Pos Terencana
@@ -1946,9 +2018,9 @@ function PaymentModal({ items, unplannedSuggestions, initialItemId, editPayment,
           )}
 
           {editPayment ? (
-            <div className="px-3 py-2.5 rounded-xl bg-[#FFF8FA] border border-pink-200 text-xs">
+            <div className="px-3 py-2.5 rounded-xl bg-[#FAF7F0] border border-amber-200 text-xs">
               <span className="text-slate-400 block">Pos Terkait</span>
-              <span className="font-bold text-[#1E1B24]">
+              <span className="font-bold text-[#10214B]">
                 {initialItem?.category} — {initialItem?.name}
               </span>
             </div>
@@ -1959,7 +2031,7 @@ function PaymentModal({ items, unplannedSuggestions, initialItemId, editPayment,
                 <select
                   value={itemId}
                   onChange={(e) => setItemId(e.target.value)}
-                  className="w-full px-3 py-2.5 text-sm rounded-xl border border-pink-200 bg-[#FFF8FA] focus:outline-none focus:ring-2 focus:ring-pink-400"
+                  className="w-full px-3 py-2.5 text-sm rounded-xl border border-amber-200 bg-[#FAF7F0] focus:outline-none focus:ring-2 focus:ring-[#10214B]"
                 >
                   {plannedItems.map((i) => (
                     <option key={i.id} value={i.id}>
@@ -1970,14 +2042,14 @@ function PaymentModal({ items, unplannedSuggestions, initialItemId, editPayment,
               </div>
 
               {selectedItem && selectedItem.remaining > 0 && (
-                <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-pink-50 border border-pink-100 text-xs">
-                  <span className="text-slate-600">
+                <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-xs">
+                  <span className="text-slate-700">
                     Sisa tagihan pos ini: <strong>{formatIDR(selectedItem.remaining)}</strong>
                   </span>
                   <button
                     type="button"
                     onClick={() => setAmount(String(selectedItem.remaining))}
-                    className="font-bold text-pink-600 hover:underline"
+                    className="font-bold text-[#10214B] hover:underline"
                   >
                     Bayar Penuh Sisa
                   </button>
@@ -1985,9 +2057,9 @@ function PaymentModal({ items, unplannedSuggestions, initialItemId, editPayment,
               )}
             </>
           ) : (
-            <div className="space-y-3 p-3.5 rounded-xl bg-amber-50/70 border border-amber-200">
+            <div className="space-y-3 p-3.5 rounded-xl bg-amber-50/80 border border-amber-200">
               <div>
-                <label className="block text-xs font-semibold text-amber-900 mb-1">Nama Biaya Tak Terduga</label>
+                <label className="block text-xs font-semibold text-amber-950 mb-1">Nama Biaya Tak Terduga</label>
                 <input
                   type="text"
                   list="unplanned-suggestions"
@@ -2001,13 +2073,13 @@ function PaymentModal({ items, unplannedSuggestions, initialItemId, editPayment,
                     <option key={u.id} value={u.name} />
                   ))}
                 </datalist>
-                <p className="mt-1 text-[11px] text-amber-800/80">
+                <p className="mt-1 text-[11px] text-amber-900/80">
                   Dicatat di luar target budget rutin agar progres pelunasan pos tetap akurat.
                 </p>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-amber-900 mb-1">Kategori</label>
+                <label className="block text-xs font-semibold text-amber-950 mb-1">Kategori</label>
                 <input
                   type="text"
                   placeholder="Biaya Tak Terduga"
@@ -2028,7 +2100,7 @@ function PaymentModal({ items, unplannedSuggestions, initialItemId, editPayment,
               placeholder="Contoh: 150000"
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
-              className="w-full px-3 py-2.5 text-sm rounded-xl border border-pink-200 bg-[#FFF8FA] focus:outline-none focus:ring-2 focus:ring-pink-400"
+              className="w-full px-3 py-2.5 text-sm rounded-xl border border-amber-200 bg-[#FAF7F0] focus:outline-none focus:ring-2 focus:ring-[#10214B]"
             />
           </div>
 
@@ -2038,7 +2110,7 @@ function PaymentModal({ items, unplannedSuggestions, initialItemId, editPayment,
               type="date"
               value={date}
               onChange={(e) => setDate(e.target.value)}
-              className="w-full px-3 py-2.5 text-sm rounded-xl border border-pink-200 bg-[#FFF8FA] focus:outline-none focus:ring-2 focus:ring-pink-400"
+              className="w-full px-3 py-2.5 text-sm rounded-xl border border-amber-200 bg-[#FAF7F0] focus:outline-none focus:ring-2 focus:ring-[#10214B]"
             />
           </div>
 
@@ -2049,7 +2121,7 @@ function PaymentModal({ items, unplannedSuggestions, initialItemId, editPayment,
               placeholder="Contoh: Transfer m-banking / Top up"
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              className="w-full px-3 py-2.5 text-sm rounded-xl border border-pink-200 bg-[#FFF8FA] focus:outline-none focus:ring-2 focus:ring-pink-400"
+              className="w-full px-3 py-2.5 text-sm rounded-xl border border-amber-200 bg-[#FAF7F0] focus:outline-none focus:ring-2 focus:ring-[#10214B]"
             />
           </div>
 
@@ -2061,10 +2133,10 @@ function PaymentModal({ items, unplannedSuggestions, initialItemId, editPayment,
             </button>
             <button
               type="submit"
-              className={`px-5 py-2 rounded-xl text-xs font-semibold text-white transition ${
+              className={`px-5 py-2 rounded-xl text-xs font-bold transition ${
                 mode === 'unplanned' && !editPayment
-                  ? 'bg-amber-600 hover:bg-amber-700'
-                  : 'bg-gradient-to-r from-pink-500 to-rose-500 hover:from-pink-600 hover:to-rose-600'
+                  ? 'bg-amber-600 text-white hover:bg-amber-700'
+                  : 'bg-[#10214B] text-white hover:bg-blue-900'
               }`}
             >
               Simpan Pembayaran
@@ -2104,11 +2176,11 @@ function AllocationItemModal({ editItem, onClose, onSave }) {
 
   return (
     <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-pink-100">
+      <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-amber-200/70">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
-            <Receipt className="w-5 h-5 text-pink-500" />
-            <h3 className="text-base font-bold text-[#1E1B24]">
+            <Receipt className="w-5 h-5 text-[#10214B]" />
+            <h3 className="text-base font-bold text-[#10214B]">
               {editItem ? 'Edit Pos Alokasi' : 'Tambah Pos Alokasi Baru'}
             </h3>
           </div>
@@ -2126,7 +2198,7 @@ function AllocationItemModal({ editItem, onClose, onSave }) {
                 onClick={() => setType('planned')}
                 className={`py-2 px-3 rounded-xl font-semibold border transition ${
                   type === 'planned'
-                    ? 'bg-pink-50 border-pink-400 text-pink-700'
+                    ? 'bg-blue-50 border-[#10214B] text-[#10214B]'
                     : 'border-slate-200 text-slate-600'
                 }`}
               >
@@ -2156,7 +2228,7 @@ function AllocationItemModal({ editItem, onClose, onSave }) {
               placeholder={type === 'unplanned' ? 'Contoh: Biaya Tak Terduga / Medis' : 'Contoh: Listrik / Wi-Fi / Cicilan'}
               value={category}
               onChange={(e) => setCategory(e.target.value)}
-              className="w-full px-3 py-2.5 text-sm rounded-xl border border-pink-200 bg-[#FFF8FA] focus:outline-none focus:ring-2 focus:ring-pink-400"
+              className="w-full px-3 py-2.5 text-sm rounded-xl border border-amber-200 bg-[#FAF7F0] focus:outline-none focus:ring-2 focus:ring-[#10214B]"
             />
           </div>
 
@@ -2167,7 +2239,7 @@ function AllocationItemModal({ editItem, onClose, onSave }) {
               placeholder={type === 'unplanned' ? 'Contoh: Servis AC Bocor' : 'Contoh: Wi-Fi Rumah Bulanan'}
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full px-3 py-2.5 text-sm rounded-xl border border-pink-200 bg-[#FFF8FA] focus:outline-none focus:ring-2 focus:ring-pink-400"
+              className="w-full px-3 py-2.5 text-sm rounded-xl border border-amber-200 bg-[#FAF7F0] focus:outline-none focus:ring-2 focus:ring-[#10214B]"
             />
           </div>
 
@@ -2180,7 +2252,7 @@ function AllocationItemModal({ editItem, onClose, onSave }) {
                 placeholder="Contoh: 350000"
                 value={target}
                 onChange={(e) => setTarget(e.target.value)}
-                className="w-full px-3 py-2.5 text-sm rounded-xl border border-pink-200 bg-[#FFF8FA] focus:outline-none focus:ring-2 focus:ring-pink-400"
+                className="w-full px-3 py-2.5 text-sm rounded-xl border border-amber-200 bg-[#FAF7F0] focus:outline-none focus:ring-2 focus:ring-[#10214B]"
               />
             </div>
           )}
@@ -2191,7 +2263,7 @@ function AllocationItemModal({ editItem, onClose, onSave }) {
             <button type="button" onClick={onClose} className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">
               Batal
             </button>
-            <button type="submit" className="px-5 py-2 rounded-xl text-xs font-semibold bg-[#1E1B24] text-white hover:bg-pink-600">
+            <button type="submit" className="px-5 py-2 rounded-xl text-xs font-semibold bg-[#10214B] text-white hover:bg-blue-900">
               Simpan Pos
             </button>
           </div>
